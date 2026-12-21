@@ -21,7 +21,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.25'
+          go-version: '1.26'
 
       - name: Cache Go modules
         uses: actions/cache@v4
@@ -62,9 +62,9 @@ jobs:
         # Only additional test combinations
         include:
           - os: ubuntu-latest
-            go: '1.24'
+            go: '1.26'
           - os: windows-latest
-            go: '1.25'
+            go: '1.26'
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -109,7 +109,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.25'
+          go-version: '1.26'
 
       - name: Run go vet
         run: go vet ./...
@@ -148,7 +148,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.25'
+          go-version: '1.26'
 
       - name: Build binary
         env:
