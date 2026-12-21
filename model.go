@@ -2,15 +2,16 @@ package filemirror
 
 import (
 	"fmt"
+	"image/color"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/textarea"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/textarea"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 // Configurable debounce duration for automatic scanning after typing stops
@@ -54,6 +55,7 @@ type model struct {
 	files         []FileInfo
 	filteredFiles []FileInfo
 	cursor        int
+	darkBG        bool         // terminal background is dark; selects adaptive colors
 	selected      map[int]bool // target files
 	sourceFile    *FileInfo
 	searchInput   textinput.Model
@@ -98,14 +100,14 @@ func InitialModel(initialQuery, initialPath string) model {
 	searchInput := textinput.New()
 	searchInput.Placeholder = "Search pattern (e.g., *.go, config.json)..."
 	searchInput.CharLimit = 156
-	searchInput.Width = 50
+	searchInput.SetWidth(50)
 	searchInput.SetValue(initialQuery)
 
 	// Path input
 	pathInput := textinput.New()
 	pathInput.Placeholder = "Working directory..."
 	pathInput.CharLimit = 256
-	pathInput.Width = 50
+	pathInput.SetWidth(50)
 
 	// Get current working directory or use provided path
 	workDir := initialPath
@@ -255,7 +257,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch m.mode {
 		case modeSelect:
 			return m.updateSelect(msg)
@@ -267,7 +269,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *model) updateSelect(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m *model) updateSelect(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	// Handle input field updates FIRST when focused (before command keys)
 	// This prevents keys like 's', 'k', 'j', etc. from being intercepted
 	if m.focus == focusPath || m.focus == focusSearch {
@@ -554,7 +556,7 @@ func (m *model) updateSelect(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *model) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m *model) updateConfirm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	// Handle textarea input when focused
 	if m.confirmFocus == focusCommitMsg {
 		var cmd tea.Cmd
@@ -813,7 +815,19 @@ func (m *model) adjustViewport() {
 	}
 }
 
-func (m model) View() string {
+// View implements tea.Model. Bubble Tea v2 takes alt-screen mode from the view.
+func (m model) View() tea.View {
+	v := tea.NewView(m.render())
+	v.AltScreen = true
+	return v
+}
+
+// adaptiveGray is the muted text color for the detected terminal background.
+func (m model) adaptiveGray() color.Color {
+	return lipgloss.LightDark(m.darkBG)(lipgloss.Color("#666666"), lipgloss.Color("#999999"))
+}
+
+func (m model) render() string {
 	var baseView string
 	switch m.mode {
 	case modeSelect:
@@ -843,7 +857,7 @@ func (m model) viewSelect() string {
 	// Use adaptive color: dark on light backgrounds, light on dark backgrounds
 	// Always visible regardless of preview state
 	instructStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.AdaptiveColor{Light: "#666666", Dark: "#999999"}).
+		Foreground(m.adaptiveGray()).
 		MaxWidth(m.width).
 		Inline(true)
 	var hints string
@@ -1188,7 +1202,7 @@ func (m model) viewConfirm() string {
 
 	// Instructions
 	instructStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.AdaptiveColor{Light: "#666666", Dark: "#999999"})
+		Foreground(m.adaptiveGray())
 	hints := "FILE LIST: Review • GIT WORKFLOW: TAB to navigate • ENTER: copy & commit • CTRL-G: toggle git • ESC: cancel • q: quit"
 	b.WriteString(instructStyle.Render(hints) + "\n\n")
 
@@ -1403,7 +1417,7 @@ func (m *model) initGitWorkflow() {
 	m.branchNameInput = textinput.New()
 	m.branchNameInput.Placeholder = "Branch name..."
 	m.branchNameInput.CharLimit = 100
-	m.branchNameInput.Width = 50
+	m.branchNameInput.SetWidth(50)
 
 	// Generate default branch name from source filename
 	sourceName := "filesync"

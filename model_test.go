@@ -880,7 +880,7 @@ func TestView(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := tt.setupModel()
-			view := m.View()
+			view := m.View().Content
 
 			if !strings.Contains(view, tt.expectMatch) {
 				t.Errorf("Expected view to contain %q, but it wasn't found", tt.expectMatch)

@@ -8,7 +8,8 @@ import (
 	"path/filepath"
 	"runtime/debug"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 // Build-time variables (set by ldflags during build).
@@ -155,9 +156,10 @@ func RunWithArgs(args []string, stdout, stderr io.Writer) int {
 
 	// Create the model with initial query and working directory
 	m := InitialModel(cfg.InitialQuery, workDir)
+	m.darkBG = lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
 
 	// Start the program
-	p := tea.NewProgram(m, tea.WithAltScreen())
+	p := tea.NewProgram(m)
 	finalModel, err := p.Run()
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "Error: %v\n", err) //nolint:errcheck // Error writing to stderr is not actionable
