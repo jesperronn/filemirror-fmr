@@ -120,7 +120,7 @@ jobs:
           test -z "$(gofmt -l .)" || (echo "Code is not formatted. Run 'gofmt -w .'" && exit 1)
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v10
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.16.0
           args: --timeout=5m
