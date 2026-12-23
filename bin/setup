@@ -121,7 +121,7 @@ if [ "$FULL_SETUP" = true ]; then
     # golangci-lint
     if ! command -v golangci-lint &> /dev/null; then
         log_info "Installing golangci-lint..."
-        go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+        go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
         log_success "golangci-lint installed"
     else
         log_success "golangci-lint already installed"
@@ -131,7 +131,7 @@ else
 
     if ! command -v golangci-lint &> /dev/null; then
         log_warn "golangci-lint not installed (recommended for development)"
-        echo "  To install: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest"
+        echo "  To install: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest"
         echo "  Or run: bin/setup --full"
     else
         log_success "golangci-lint is installed"
