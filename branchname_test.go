@@ -228,7 +228,7 @@ func TestNormalizeBranchName(t *testing.T) {
 
 			// Verify result only contains a-z and -
 			for _, r := range result {
-				if !((r >= 'a' && r <= 'z') || r == '-') {
+				if (r < 'a' || r > 'z') && r != '-' {
 					t.Errorf("normalizeBranchName(%q) = %q contains invalid character: %c", tt.input, result, r)
 				}
 			}

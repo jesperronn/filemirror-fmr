@@ -387,14 +387,15 @@ func (m *model) updateSelect(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			}
 		default:
 			// Let the input handle all other keys (including typing)
-			if m.focus == focusSearch {
+			switch m.focus {
+			case focusSearch:
 				m.searchInput, cmd = m.searchInput.Update(msg)
 				// Only filter in-memory while typing - don't scan filesystem
 				m.filterFiles()
 				// Start debounce timer for automatic scan after typing stops
 				debounceCmd := m.startDebounceTimer()
 				return m, tea.Batch(cmd, debounceCmd)
-			} else if m.focus == focusPath {
+			case focusPath:
 				m.pathInput, cmd = m.pathInput.Update(msg)
 				// Start debounce timer for automatic scan after typing stops
 				debounceCmd := m.startDebounceTimer()
@@ -696,12 +697,13 @@ func (m *model) updateConfirm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 	case "enter":
 		// Execute on copy button or cancel button
-		if m.confirmFocus == focusCopyButton {
+		switch m.confirmFocus {
+		case focusCopyButton:
 			// Validate branch name if git is enabled
 			if m.gitEnabled {
 				branchName := m.branchNameInput.Value()
 				if err := validateBranchName(branchName); err != nil {
-					m.err = fmt.Errorf("Invalid branch name: %w", err)
+					m.err = fmt.Errorf("invalid branch name: %w", err)
 					return m, nil
 				}
 			}
@@ -741,7 +743,7 @@ func (m *model) updateConfirm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			}
 
 			return m, tea.Quit
-		} else if m.confirmFocus == focusCancelButton {
+		case focusCancelButton:
 			// Cancel and go back to selection
 			m.mode = modeSelect
 			return m, nil
@@ -1237,17 +1239,17 @@ func (m model) viewConfirm() string {
 
 	if m.sourceFile != nil {
 		fileListContent.WriteString("Source:\n")
-		fileListContent.WriteString(fmt.Sprintf("▶ %s\n", m.sourceFile.Path))
-		fileListContent.WriteString(fmt.Sprintf("  %s\n\n", formatSize(m.sourceFile.Size)))
+		fmt.Fprintf(&fileListContent, "▶ %s\n", m.sourceFile.Path)
+		fmt.Fprintf(&fileListContent, "  %s\n\n", formatSize(m.sourceFile.Size))
 	}
 
 	targetCount := 0
-	fileListContent.WriteString(fmt.Sprintf("Targets (%d):\n", len(m.selected)))
+	fmt.Fprintf(&fileListContent, "Targets (%d):\n", len(m.selected))
 	for idx := range m.selected {
 		if idx < len(m.filteredFiles) {
 			file := m.filteredFiles[idx]
-			fileListContent.WriteString(fmt.Sprintf("→ %s\n", file.Path))
-			fileListContent.WriteString(fmt.Sprintf("  %s\n", formatSize(file.Size)))
+			fmt.Fprintf(&fileListContent, "→ %s\n", file.Path)
+			fmt.Fprintf(&fileListContent, "  %s\n", formatSize(file.Size))
 			targetCount++
 		}
 	}
@@ -1470,13 +1472,13 @@ func (m *model) initGitWorkflow() {
 func (m *model) generateExitSummary() string {
 	var summary strings.Builder
 	summary.WriteString("\nFile sync completed successfully!\n\n")
-	summary.WriteString(fmt.Sprintf("Source: %s\n", m.sourceFile.Path))
-	summary.WriteString(fmt.Sprintf("\nCopied to %d target(s):\n", len(m.selected)))
+	fmt.Fprintf(&summary, "Source: %s\n", m.sourceFile.Path)
+	fmt.Fprintf(&summary, "\nCopied to %d target(s):\n", len(m.selected))
 
 	for idx := range m.selected {
 		if idx < len(m.filteredFiles) {
 			file := m.filteredFiles[idx]
-			summary.WriteString(fmt.Sprintf("  - %s\n", file.Path))
+			fmt.Fprintf(&summary, "  - %s\n", file.Path)
 		}
 	}
 
@@ -1487,11 +1489,11 @@ func (m *model) generateExitSummary() string {
 func (m *model) generateGitSummary(repos []string, branchName string) string {
 	var summary strings.Builder
 	summary.WriteString("\nGit Workflow Summary:\n")
-	summary.WriteString(fmt.Sprintf("\n✓ Successfully committed to %d repository(ies):\n", len(repos)))
+	fmt.Fprintf(&summary, "\n✓ Successfully committed to %d repository(ies):\n", len(repos))
 	for _, repo := range repos {
-		summary.WriteString(fmt.Sprintf("  - %s\n", repo))
+		fmt.Fprintf(&summary, "  - %s\n", repo)
 	}
-	summary.WriteString(fmt.Sprintf("\nBranch: %s\n", branchName))
+	fmt.Fprintf(&summary, "\nBranch: %s\n", branchName)
 	if m.shouldPush {
 		summary.WriteString("Push: YES (pushed to origin)\n")
 	} else {
@@ -1500,7 +1502,7 @@ func (m *model) generateGitSummary(repos []string, branchName string) string {
 	summary.WriteString("\nNext steps:\n")
 	summary.WriteString("  - Review commits: git log -1 (in each repository)\n")
 	if !m.shouldPush {
-		summary.WriteString(fmt.Sprintf("  - Push to remote: git push -u origin %s\n", branchName))
+		fmt.Fprintf(&summary, "  - Push to remote: git push -u origin %s\n", branchName)
 		summary.WriteString("  - Create pull requests on GitHub/GitLab\n")
 	}
 	return summary.String()

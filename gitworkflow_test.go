@@ -1024,7 +1024,7 @@ func TestPushBranch(t *testing.T) {
 	}
 
 	// Verify the error is about remote, not command construction
-	if err != nil && !strings.Contains(err.Error(), "remote") && !strings.Contains(err.Error(), "No configured push destination") {
+	if !strings.Contains(err.Error(), "remote") && !strings.Contains(err.Error(), "No configured push destination") {
 		t.Logf("Expected remote-related error, got: %v", err)
 	}
 }
