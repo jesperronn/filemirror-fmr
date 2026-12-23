@@ -247,12 +247,15 @@ func copyFileToWorktree(sourceFilePath, worktreePath, repoRoot string) error {
 		return fmt.Errorf("failed to get relative path: %w", err)
 	}
 
-	// Target path in worktree
-	targetPath := filepath.Join(worktreePath, relPath)
+	// Confine writes to the worktree: os.Root rejects paths that escape it.
+	worktree, err := os.OpenRoot(worktreePath)
+	if err != nil {
+		return fmt.Errorf("failed to open worktree: %w", err)
+	}
+	defer worktree.Close()
 
 	// Ensure target directory exists
-	targetDir := filepath.Dir(targetPath)
-	if err := os.MkdirAll(targetDir, 0o750); err != nil {
+	if err := worktree.MkdirAll(filepath.Dir(relPath), 0o750); err != nil {
 		return fmt.Errorf("failed to create directory: %w", err)
 	}
 
@@ -262,7 +265,7 @@ func copyFileToWorktree(sourceFilePath, worktreePath, repoRoot string) error {
 		return fmt.Errorf("failed to read source: %w", err)
 	}
 
-	if err := os.WriteFile(targetPath, input, 0o600); err != nil {
+	if err := worktree.WriteFile(relPath, input, 0o600); err != nil {
 		return fmt.Errorf("failed to write target: %w", err)
 	}
 
