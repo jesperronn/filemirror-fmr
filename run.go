@@ -6,45 +6,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/jesperronn/filemirror-fmr/internal/version"
 )
-
-// Build-time variables (set by ldflags during build).
-// If not set (e.g., via `go install`), they are detected at runtime.
-var (
-	Version   = ""
-	BuildTime = ""
-	GitCommit = ""
-)
-
-func init() {
-	// If version wasn't set at build time via ldflags,
-	// try to get it from the module build info (e.g., from `go install`)
-	if Version == "" {
-		if info, ok := debug.ReadBuildInfo(); ok {
-			// For `go install github.com/.../fmr@v1.1.0`,
-			// info.Main.Version will be "v1.1.0"
-			if info.Main.Version != "(devel)" && info.Main.Version != "" {
-				Version = info.Main.Version
-			} else {
-				Version = "dev"
-			}
-		} else {
-			Version = "dev"
-		}
-	}
-
-	// Set defaults for other fields if not provided
-	if BuildTime == "" {
-		BuildTime = "unknown"
-	}
-	if GitCommit == "" {
-		GitCommit = "unknown"
-	}
-}
 
 // Config holds the parsed command-line configuration
 type Config struct {
@@ -107,11 +74,7 @@ func validateAndSetupWorkDir(workDir string) (string, error) {
 
 // printVersion prints version information to the writer
 func printVersion(w io.Writer) {
-	_, _ = fmt.Fprintf(w, "fmr version %s\n", Version) //nolint:errcheck // Error writing to stdout/stderr is not actionable
-	if BuildTime != "unknown" || GitCommit != "unknown" {
-		_, _ = fmt.Fprintf(w, "  Build time: %s\n", BuildTime) //nolint:errcheck // Error writing to stdout/stderr is not actionable
-		_, _ = fmt.Fprintf(w, "  Git commit: %s\n", GitCommit) //nolint:errcheck // Error writing to stdout/stderr is not actionable
-	}
+	_, _ = fmt.Fprintln(w, version.Line("fmr")) //nolint:errcheck // Error writing to stdout/stderr is not actionable
 }
 
 // Run is the main entry point for the filemirror application

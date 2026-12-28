@@ -30,7 +30,7 @@ func TestFilemirrorBinary(t *testing.T) {
 		t.Fatalf("Failed to run filemirror --version: %v", err)
 	}
 
-	if !strings.Contains(string(output), "fmr version") {
+	if !strings.HasPrefix(string(output), "fmr ") {
 		t.Errorf("Expected version output, got: %s", output)
 	}
 

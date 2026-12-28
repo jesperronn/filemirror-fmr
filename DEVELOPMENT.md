@@ -228,7 +228,7 @@ go build -o fmr .
 bin/build
 
 # Cross-platform build
-bin/build -o linux -a amd64
+GOOS=linux GOARCH=amd64 bin/build
 ```
 
 ### Testing

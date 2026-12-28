@@ -37,3 +37,8 @@ vendor/
 
 .claude/settings.local.json
 coverage.txt
+
+# Generated checkout executables
+/bin/.build.*/
+/bin/fmr
+/bin/filemirror

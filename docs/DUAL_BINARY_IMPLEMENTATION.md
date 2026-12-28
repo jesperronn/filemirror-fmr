@@ -83,8 +83,8 @@ go install github.com/jesperronn/filemirror-fmr/cmd/filemirror@latest
 **From source:**
 ```bash
 git clone https://github.com/jesperronn/filemirror-fmr
-cd filemirror
-bin/build --install
+cd filemirror-fmr
+bin/install
 ```
 
 ### For Developers
@@ -99,8 +99,8 @@ go build -o fmr ./cmd/fmr
 
 **Build specific binary:**
 ```bash
-bin/build --binary fmr
-bin/build --binary filemirror
+bin/build --target fmr
+bin/build --target filemirror
 ```
 
 **Run tests:**
@@ -117,8 +117,8 @@ go test ./...
 
 ### Build Configuration
 - Both binaries use the same ldflags for versioning
-- Package path for version injection: `github.com/jesperronn/filemirror-fmr`
-- Exported variables: `Version`, `BuildTime`, `GitCommit`
+- Package path for version injection: `github.com/jesperronn/filemirror-fmr/internal/version`
+- Variable: `Version`; the commit and Go version come from the build info
 
 ### Benefits
 ✅ Clean architecture following Go best practices

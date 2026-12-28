@@ -30,7 +30,7 @@ func TestFmrBinary(t *testing.T) {
 		t.Fatalf("Failed to run fmr --version: %v", err)
 	}
 
-	if !strings.Contains(string(output), "fmr version") {
+	if !strings.HasPrefix(string(output), "fmr ") {
 		t.Errorf("Expected version output, got: %s", output)
 	}
 

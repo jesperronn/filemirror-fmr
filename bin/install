@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# install — build and link checkout executables into a PATH directory.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+targets=(fmr filemirror)
+destination="$HOME/.local/bin"
+dry_run=0
+usage() {
+  printf '%s\n' 'Usage: bin/install [--bin-dir DIRECTORY] [--dry-run]'
+}
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --dry-run) dry_run=1 ;;
+    --bin-dir)
+      [[ -n "${2-}" ]] || { usage >&2; exit 2; }
+      destination="$2"
+      shift
+      ;;
+    *) usage >&2; exit 2 ;;
+  esac
+  shift
+done
+[[ "$destination" == /* ]] || destination="$PWD/$destination"
+if [[ -d "$destination" ]]; then
+  destination="$(cd "$destination" && pwd -P)"
+fi
+if [[ "$destination" == "$root/bin" ]]; then
+  printf 'Install directory is already the build directory: %s\n' "$destination" >&2
+  exit 1
+fi
+for target in "${targets[@]}"; do
+  link="$destination/$target"
+  if [[ -L "$link" && "$(readlink "$link")" == "$root/bin/$target" ]]; then
+    continue
+  fi
+  if [[ -e "$link" || -L "$link" ]]; then
+    printf 'Existing path would be overwritten: %s\n' "$link" >&2
+    exit 1
+  fi
+done
+if [[ "$dry_run" == 1 ]]; then
+  "$root/bin/build" --dry-run
+  for target in "${targets[@]}"; do
+    printf '%s -> %s\n' "$destination/$target" "$root/bin/$target"
+  done
+  exit 0
+fi
+DRY_RUN=0 "$root/bin/build"
+mkdir -p "$destination"
+for target in "${targets[@]}"; do
+  link="$destination/$target"
+  if [[ ! -L "$link" || "$(readlink "$link")" != "$root/bin/$target" ]]; then
+    ln -s "$root/bin/$target" "$link"
+  fi
+  printf '%s -> %s\n' "$link" "$root/bin/$target"
+done

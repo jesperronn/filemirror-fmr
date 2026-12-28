@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/jesperronn/filemirror-fmr/internal/version"
 )
 
 // chdirMutex ensures tests that use os.Chdir() don't run in parallel
@@ -386,84 +388,15 @@ func TestValidateAndSetupWorkDir(t *testing.T) {
 }
 
 func TestPrintVersion(t *testing.T) {
-	// Save original values
-	origVersion := Version
-	origBuildTime := BuildTime
-	origGitCommit := GitCommit
-	defer func() {
-		Version = origVersion
-		BuildTime = origBuildTime
-		GitCommit = origGitCommit
-	}()
+	old := version.Version
+	defer func() { version.Version = old }()
+	version.Version = "v1.2.3"
 
-	tests := []struct {
-		name            string
-		version         string
-		buildTime       string
-		gitCommit       string
-		expectBuildTime bool
-		expectGitCommit bool
-	}{
-		{
-			name:            "version only",
-			version:         "1.0.0",
-			buildTime:       "unknown",
-			gitCommit:       "unknown",
-			expectBuildTime: false,
-			expectGitCommit: false,
-		},
-		{
-			name:            "version with build info",
-			version:         "1.0.0",
-			buildTime:       "2024-01-01",
-			gitCommit:       "abc123",
-			expectBuildTime: true,
-			expectGitCommit: true,
-		},
-		{
-			name:            "version with only build time",
-			version:         "1.0.0",
-			buildTime:       "2024-01-01",
-			gitCommit:       "unknown",
-			expectBuildTime: true,
-			expectGitCommit: false,
-		},
-		{
-			name:            "version with only git commit",
-			version:         "1.0.0",
-			buildTime:       "unknown",
-			gitCommit:       "abc123",
-			expectBuildTime: false,
-			expectGitCommit: true,
-		},
-	}
+	var buf bytes.Buffer
+	printVersion(&buf)
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			Version = tt.version
-			BuildTime = tt.buildTime
-			GitCommit = tt.gitCommit
-
-			var buf bytes.Buffer
-			printVersion(&buf)
-			output := buf.String()
-
-			if !strings.Contains(output, tt.version) {
-				t.Errorf("Expected output to contain version %q, got %q", tt.version, output)
-			}
-
-			if tt.expectBuildTime {
-				if !strings.Contains(output, "Build time") || !strings.Contains(output, tt.buildTime) {
-					t.Errorf("Expected output to contain build time %q, got %q", tt.buildTime, output)
-				}
-			}
-
-			if tt.expectGitCommit {
-				if !strings.Contains(output, "Git commit") || !strings.Contains(output, tt.gitCommit) {
-					t.Errorf("Expected output to contain git commit %q, got %q", tt.gitCommit, output)
-				}
-			}
-		})
+	if got := buf.String(); !strings.HasPrefix(got, "fmr v1.2.3 (") {
+		t.Errorf("printVersion() = %q", got)
 	}
 }
 
@@ -515,7 +448,7 @@ func TestRunWithArgs(t *testing.T) {
 			name:         "version flag",
 			args:         []string{"-v"},
 			wantExitCode: 0,
-			expectStdout: []string{"fmr version"},
+			expectStdout: []string{"fmr "},
 		},
 		{
 			name:         "invalid path flag",

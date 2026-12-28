@@ -240,9 +240,10 @@ bin/setup --full   # Include dev tools (golangci-lint)
 
 ### Build
 ```bash
-bin/build                    # Build binary
-bin/build --install          # Install to $GOPATH/bin
-bin/build -o linux -a amd64  # Cross-compile
+bin/build                    # Build bin/fmr and bin/filemirror
+bin/build --version          # Print the version that would be embedded
+bin/install                  # Build and link into ~/.local/bin
+GOOS=linux bin/build         # Cross-compile
 ```
 
 ### Test
