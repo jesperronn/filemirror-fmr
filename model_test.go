@@ -322,25 +322,14 @@ func TestCopySourceToTargets(t *testing.T) {
 			files:       []FileInfo{{Path: target1}},
 			expectError: true,
 		},
-		{
-			name: "selected index out of bounds",
-			sourceFile: &FileInfo{
-				Path: sourceFile,
-			},
-			selected: map[int]bool{0: true, 5: true}, // 5 is out of bounds
-			files: []FileInfo{
-				{Path: target1},
-			},
-			expectError: false, // Should succeed by skipping invalid index
-		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := InitialModel("", tmpDir)
 			m.sourceFile = tt.sourceFile
-			m.selected = tt.selected
 			m.filteredFiles = tt.files
+			m.selected = marked(m.filteredFiles, tt.selected)
 
 			err := m.copySourceToTargets()
 
@@ -519,7 +508,7 @@ func TestInitGitWorkflow(t *testing.T) {
 			m := InitialModel("", tmpDir)
 			m.sourceFile = tt.sourceFile
 			m.filteredFiles = tt.filteredFiles
-			m.selected = tt.selected
+			m.selected = marked(m.filteredFiles, tt.selected)
 
 			m.initGitWorkflow()
 
@@ -717,7 +706,7 @@ func TestGenerateExitSummary(t *testing.T) {
 			m := InitialModel("", ".")
 			m.sourceFile = tt.sourceFile
 			m.filteredFiles = tt.filteredFiles
-			m.selected = tt.selected
+			m.selected = marked(m.filteredFiles, tt.selected)
 
 			summary := m.generateExitSummary()
 
@@ -869,7 +858,7 @@ func TestView(t *testing.T) {
 				m.mode = modeConfirm
 				m.sourceFile = &FileInfo{Path: "test.txt"}
 				m.filteredFiles = []FileInfo{{Path: "target.txt"}}
-				m.selected = map[int]bool{0: true}
+				m.selected = marked(m.filteredFiles, map[int]bool{0: true})
 				m.initGitWorkflow()
 				return m
 			},
@@ -1160,4 +1149,15 @@ func TestTriggerScanIfNeeded(t *testing.T) {
 			t.Error("Expected command to be nil, but got a command")
 		}
 	})
+}
+
+// marked returns the marks for the given rows of files.
+func marked(files []FileInfo, rows map[int]bool) map[string]FileInfo {
+	selected := make(map[string]FileInfo)
+	for i, on := range rows {
+		if on && i < len(files) {
+			selected[files[i].Path] = files[i]
+		}
+	}
+	return selected
 }

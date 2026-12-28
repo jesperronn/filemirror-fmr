@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,8 +56,8 @@ type model struct {
 	files         []FileInfo
 	filteredFiles []FileInfo
 	cursor        int
-	darkBG        bool         // terminal background is dark; selects adaptive colors
-	selected      map[int]bool // target files
+	darkBG        bool                // terminal background is dark; selects adaptive colors
+	selected      map[string]FileInfo // marked targets by path, so filtering cannot move a mark
 	sourceFile    *FileInfo
 	searchInput   textinput.Model
 	pathInput     textinput.Model
@@ -124,7 +125,7 @@ func InitialModel(initialQuery, initialPath string) model {
 		files:           []FileInfo{},
 		filteredFiles:   []FileInfo{},
 		cursor:          0,
-		selected:        make(map[int]bool),
+		selected:        make(map[string]FileInfo),
 		searchInput:     searchInput,
 		pathInput:       pathInput,
 		width:           80,
@@ -194,7 +195,7 @@ func (m *model) triggerScanIfNeeded() tea.Cmd {
 			m.err = fmt.Errorf("path does not exist: %s", absPath)
 			return nil
 		}
-		m.workDir = absPath
+		m.setWorkDir(absPath)
 	}
 
 	// Update tracking values after successful path change
@@ -243,7 +244,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.err = fmt.Errorf("path does not exist: %s", absPath)
 					return m, nil
 				}
-				m.workDir = absPath
+				m.setWorkDir(absPath)
 			}
 
 			// Update tracking values after successful path change
@@ -344,7 +345,7 @@ func (m *model) updateSelect(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 				m.err = fmt.Errorf("path does not exist: %s", absPath)
 				return m, nil
 			}
-			m.workDir = absPath
+			m.setWorkDir(absPath)
 			m.lastPathValue = newPath
 			m.err = nil
 
@@ -378,7 +379,7 @@ func (m *model) updateSelect(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 				m.err = fmt.Errorf("path does not exist: %s", absPath)
 				return m, nil
 			}
-			m.workDir = absPath
+			m.setWorkDir(absPath)
 			m.lastPathValue = newPath
 			m.err = nil
 			return m, func() tea.Msg {
@@ -507,7 +508,7 @@ func (m *model) updateSelect(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
-		m.workDir = absPath
+		m.setWorkDir(absPath)
 		m.lastPathValue = newPath
 		m.err = nil
 
@@ -538,12 +539,18 @@ func (m *model) updateSelect(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if m.focus == focusList && m.cursor < len(m.filteredFiles) {
 			file := m.filteredFiles[m.cursor]
 			m.sourceFile = &file
+			delete(m.selected, file.Path) // the source is never its own target
 		}
 
-	case " ": // Space
+	case "space":
 		// Toggle target selection (when on file list)
 		if m.focus == focusList && m.cursor < len(m.filteredFiles) {
-			m.selected[m.cursor] = !m.selected[m.cursor]
+			file := m.filteredFiles[m.cursor]
+			if _, marked := m.selected[file.Path]; marked {
+				delete(m.selected, file.Path)
+			} else if m.sourceFile == nil || m.sourceFile.Path != file.Path {
+				m.selected[file.Path] = file
+			}
 		}
 
 	case "enter":
@@ -685,7 +692,7 @@ func (m *model) updateConfirm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
-	case " ":
+	case "space":
 		// Toggle checkboxes
 		switch m.confirmFocus {
 		case focusGitEnabled:
@@ -752,6 +759,27 @@ func (m *model) updateConfirm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 
 	return m, nil
+}
+
+// setWorkDir changes the directory that paths are relative to. Marks from the old
+// directory are dropped: the same relative path would name another file.
+func (m *model) setWorkDir(dir string) {
+	if dir == m.workDir {
+		return
+	}
+	m.workDir = dir
+	m.sourceFile = nil
+	m.selected = make(map[string]FileInfo)
+}
+
+// targets returns the marked files in path order.
+func (m *model) targets() []FileInfo {
+	targets := make([]FileInfo, 0, len(m.selected))
+	for _, file := range m.selected {
+		targets = append(targets, file)
+	}
+	slices.SortFunc(targets, func(a, b FileInfo) int { return strings.Compare(a.Path, b.Path) })
+	return targets
 }
 
 func (m *model) filterFiles() {
@@ -995,7 +1023,8 @@ func (m model) viewSelect() string {
 		}
 
 		marker := " "
-		if m.selected[i] {
+		_, isTarget := m.selected[file.Path]
+		if isTarget {
 			marker = "T" // Target
 		}
 		if m.sourceFile != nil && m.sourceFile.Path == file.Path {
@@ -1006,7 +1035,7 @@ func (m model) viewSelect() string {
 		if m.cursor == i {
 			style = style.Background(lipgloss.Color("240")).Bold(true)
 		}
-		if m.selected[i] {
+		if isTarget {
 			style = style.Foreground(lipgloss.Color("11"))
 		}
 		if m.sourceFile != nil && m.sourceFile.Path == file.Path {
@@ -1243,15 +1272,10 @@ func (m model) viewConfirm() string {
 		fmt.Fprintf(&fileListContent, "  %s\n\n", formatSize(m.sourceFile.Size))
 	}
 
-	targetCount := 0
 	fmt.Fprintf(&fileListContent, "Targets (%d):\n", len(m.selected))
-	for idx := range m.selected {
-		if idx < len(m.filteredFiles) {
-			file := m.filteredFiles[idx]
-			fmt.Fprintf(&fileListContent, "→ %s\n", file.Path)
-			fmt.Fprintf(&fileListContent, "  %s\n", formatSize(file.Size))
-			targetCount++
-		}
+	for _, file := range m.targets() {
+		fmt.Fprintf(&fileListContent, "→ %s\n", file.Path)
+		fmt.Fprintf(&fileListContent, "  %s\n", formatSize(file.Size))
 	}
 
 	fileListBox := lipgloss.NewStyle().
@@ -1401,12 +1425,9 @@ func (m *model) copySourceToTargets() error {
 		return fmt.Errorf("no source file selected")
 	}
 
-	for idx := range m.selected {
-		if idx < len(m.filteredFiles) {
-			target := m.filteredFiles[idx]
-			if err := copyFile(m.sourceFile.Path, target.Path); err != nil {
-				return fmt.Errorf("failed to copy to %s: %w", target.Path, err)
-			}
+	for _, target := range m.targets() {
+		if err := copyFile(m.sourceFile.Path, target.Path); err != nil {
+			return fmt.Errorf("failed to copy to %s: %w", target.Path, err)
 		}
 	}
 
@@ -1437,10 +1458,8 @@ func (m *model) initGitWorkflow() {
 
 	// Generate default commit message
 	targetFiles := []string{}
-	for idx := range m.selected {
-		if idx < len(m.filteredFiles) {
-			targetFiles = append(targetFiles, m.filteredFiles[idx].Path)
-		}
+	for _, file := range m.targets() {
+		targetFiles = append(targetFiles, file.Path)
 	}
 
 	commitMsg := fmt.Sprintf("chore: Sync %s from source\n\nSynchronized from %s\nTarget files:\n",
@@ -1453,11 +1472,8 @@ func (m *model) initGitWorkflow() {
 
 	// Detect git repos for target files using extracted function
 	targetPaths := []string{}
-	for idx := range m.selected {
-		if idx < len(m.filteredFiles) {
-			targetPath := filepath.Join(m.workDir, m.filteredFiles[idx].Path)
-			targetPaths = append(targetPaths, targetPath)
-		}
+	for _, file := range m.targets() {
+		targetPaths = append(targetPaths, filepath.Join(m.workDir, file.Path))
 	}
 
 	m.gitRepos = groupFilesByRepo(targetPaths)
@@ -1475,11 +1491,8 @@ func (m *model) generateExitSummary() string {
 	fmt.Fprintf(&summary, "Source: %s\n", m.sourceFile.Path)
 	fmt.Fprintf(&summary, "\nCopied to %d target(s):\n", len(m.selected))
 
-	for idx := range m.selected {
-		if idx < len(m.filteredFiles) {
-			file := m.filteredFiles[idx]
-			fmt.Fprintf(&summary, "  - %s\n", file.Path)
-		}
+	for _, file := range m.targets() {
+		fmt.Fprintf(&summary, "  - %s\n", file.Path)
 	}
 
 	return summary.String()
