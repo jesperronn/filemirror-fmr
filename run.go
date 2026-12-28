@@ -166,14 +166,17 @@ func RunWithArgs(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 
-	// Print summary if available
-	if fm, ok := finalModel.(model); ok {
-		if fm.exitSummary != "" {
-			_, _ = fmt.Fprint(stdout, fm.exitSummary) //nolint:errcheck // Error writing to stdout is not actionable
-		}
-	}
+	printSummary(stdout, finalModel)
 
 	return 0
+}
+
+// printSummary writes what the sync did, if the program ended after one.
+func printSummary(w io.Writer, final tea.Model) {
+	// Update returns a model or a *model; both have the summary method.
+	if fm, ok := final.(interface{ summary() string }); ok {
+		_, _ = fmt.Fprint(w, fm.summary()) //nolint:errcheck // Error writing to stdout is not actionable
+	}
 }
 
 // PrintHelp displays the help message to stdout

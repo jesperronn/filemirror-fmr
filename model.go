@@ -569,7 +569,7 @@ func (m *model) updateConfirm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.confirmFocus == focusCommitMsg {
 		var cmd tea.Cmd
 		switch msg.String() {
-		case "ctrl+c", "q":
+		case "ctrl+c":
 			return m, tea.Quit
 		case "esc":
 			// Go back to selection mode
@@ -597,7 +597,7 @@ func (m *model) updateConfirm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.confirmFocus == focusBranchName {
 		var cmd tea.Cmd
 		switch msg.String() {
-		case "ctrl+c", "q":
+		case "ctrl+c":
 			return m, tea.Quit
 		case "esc":
 			m.mode = modeSelect
@@ -843,6 +843,11 @@ func (m *model) adjustViewport() {
 	} else if m.cursor >= m.viewport+maxVisible {
 		m.viewport = m.cursor - maxVisible + 1
 	}
+}
+
+// summary is what to print once the program has ended; empty if nothing was synced.
+func (m model) summary() string {
+	return m.exitSummary
 }
 
 // View implements tea.Model. Bubble Tea v2 takes alt-screen mode from the view.
