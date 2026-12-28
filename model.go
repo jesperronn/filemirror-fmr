@@ -1457,7 +1457,7 @@ func (m *model) initGitWorkflow() {
 	m.commitMsgInput.SetHeight(5)
 
 	// Generate default commit message
-	targetFiles := []string{}
+	targetFiles := make([]string, 0, len(m.selected))
 	for _, file := range m.targets() {
 		targetFiles = append(targetFiles, file.Path)
 	}
@@ -1471,7 +1471,7 @@ func (m *model) initGitWorkflow() {
 	m.commitMsgInput.SetValue(commitMsg)
 
 	// Detect git repos for target files using extracted function
-	targetPaths := []string{}
+	targetPaths := make([]string, 0, len(m.selected))
 	for _, file := range m.targets() {
 		targetPaths = append(targetPaths, filepath.Join(m.workDir, file.Path))
 	}
