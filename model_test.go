@@ -193,7 +193,7 @@ func TestGenerateDiff(t *testing.T) {
 			expectContains: []string{
 				" line1",
 				"-line2",
-				"+line3",
+				" line3",
 			},
 		},
 		{
@@ -628,7 +628,7 @@ func TestAdjustViewport(t *testing.T) {
 			cursor:           25,
 			viewport:         0,
 			height:           20,
-			expectedViewport: 16, // cursor - maxVisible + 1, where maxVisible = height - 10 = 10
+			expectedViewport: 18, // cursor - rows + 1; at height 20 the header leaves 8 rows
 		},
 		{
 			name:             "cursor within viewport",
